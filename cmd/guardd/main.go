@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -20,8 +21,13 @@ import (
 
 func main() {
 	if err := run(); err != nil {
-		log.Fatal(err)
+		log.Fatal(oneLine(err.Error()))
 	}
+}
+
+// oneLine keeps external text from forging extra log lines.
+func oneLine(s string) string {
+	return strings.ReplaceAll(strings.ReplaceAll(s, "\n", " "), "\r", " ")
 }
 
 func run() error {
@@ -74,7 +80,7 @@ func run() error {
 				return
 			case <-tick.C:
 				if err := g.Reconcile(ctx); err != nil && ctx.Err() == nil {
-					log.Printf("reconcile: %v", err)
+					log.Printf("reconcile: %s", oneLine(err.Error()))
 				}
 			}
 		}
@@ -85,7 +91,7 @@ func run() error {
 		defer cancel()
 		_ = srv.Shutdown(c)
 	}()
-	log.Printf("guardd listening on %s, %d routes, %d operations recovered as uncertain", cfg.Listen, len(cfg.Routes), n)
+	log.Printf("guardd listening on %s, %d routes, %d operations recovered as uncertain", oneLine(cfg.Listen), len(cfg.Routes), n)
 	err = srv.Serve(listener)
 	stop()
 	<-done

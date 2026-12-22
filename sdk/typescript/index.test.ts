@@ -24,7 +24,7 @@ test("submit: retry on 503 and typed errors", async () => {
   });
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
   const address = server.address() as { port: number };
-  const base = `http://127.0.0.1:${address.port}/`;
+  const base = `http://127.0.0.1:${address.port}///`;
   const one = (key: string) => submit(base, { route: "pay", tenant: "t", aggregate: "a", key, epoch: 1, body: "{}" });
   try {
     assert.equal((await one("busy")).state, "COMPLETED");
