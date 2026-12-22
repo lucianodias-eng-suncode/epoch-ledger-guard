@@ -49,7 +49,9 @@ export async function submit(baseUrl: string, s: Submission, options: Options = 
     "X-Fencing-Epoch": String(s.epoch),
   };
   if (token) headers["Authorization"] = `Bearer ${token}`;
-  const url = `${baseUrl.replace(/\/+$/, "")}/v1/ops/${encodeURIComponent(s.route)}`;
+  let end = baseUrl.length;
+  while (end > 0 && baseUrl[end - 1] === "/") end--;
+  const url = `${baseUrl.slice(0, end)}/v1/ops/${encodeURIComponent(s.route)}`;
   let last: unknown;
   for (let attempt = 0; attempt <= retries; attempt++) {
     if (attempt > 0) await new Promise((done) => setTimeout(done, 200 * attempt));

@@ -8,6 +8,7 @@ import (
 	"flag"
 	"log"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 )
@@ -28,7 +29,8 @@ func main() {
 		lose := requests%3 == 1
 		times := booked[key]
 		mu.Unlock()
-		log.Printf("booked %s (times: %d, answer lost: %t)", key, times, lose)
+		safe := strings.ReplaceAll(strings.ReplaceAll(key, "\n", ""), "\r", "")
+		log.Printf("booked %q (times: %d, answer lost: %t)", safe, times, lose)
 		if lose {
 			panic(http.ErrAbortHandler) // close the connection without answering
 		}

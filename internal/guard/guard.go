@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"regexp"
 	"strconv"
 	"sync"
 	"time"
@@ -131,7 +132,13 @@ func (g *Guard) delay(attempts int) time.Duration {
 	return g.Backoff << min(max(attempts-1, 0), 8)
 }
 
+// webURL accepts only absolute http(s) addresses without spaces or control characters.
+var webURL = regexp.MustCompile(`^https?://[^\s\x00-\x1f\x7f]+$`)
+
 func (g *Guard) send(ctx context.Context, route Route, o ledger.Op) (state string, status int, note string) {
+	if !webURL.MatchString(route.URL) {
+		return ledger.Failed, 0, "bad route URL"
+	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, route.URL, bytes.NewReader(o.Body))
 	if err != nil {
 		return ledger.Failed, 0, "bad route URL"
@@ -184,7 +191,11 @@ func (g *Guard) probe(ctx context.Context, route Route, o ledger.Op) (applied, k
 	q.Set("key", o.Key)
 	q.Set("tenant", o.Tenant)
 	u.RawQuery = q.Encode()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
+	target := u.String()
+	if !webURL.MatchString(target) {
+		return false, false
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
 	if err != nil {
 		return false, false
 	}

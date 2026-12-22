@@ -335,3 +335,16 @@ func TestConcurrentSubmitsOfOneKey(t *testing.T) {
 		t.Fatal(d.count("k"))
 	}
 }
+
+func TestOnlyWebURLsAreCalled(t *testing.T) {
+	for _, u := range []string{"http://127.0.0.1:9000/pay", "https://pay.example/v1?x=1"} {
+		if !webURL.MatchString(u) {
+			t.Errorf("%q refused", u)
+		}
+	}
+	for _, u := range []string{"", "file:///etc/passwd", "ftp://example/x", "http://a b", "http://a\r\nHost: x"} {
+		if webURL.MatchString(u) {
+			t.Errorf("%q accepted", u)
+		}
+	}
+}

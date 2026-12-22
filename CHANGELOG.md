@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Hardening: log lines are kept on one line, downstream addresses must be http(s), and the TypeScript client no longer uses a backtracking expression on the base address.
+
 ## 0.1.0 - December 2026
 
 First public version.
