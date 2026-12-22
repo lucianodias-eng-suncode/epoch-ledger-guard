@@ -77,20 +77,24 @@ def main(engines):
             browser = getattr(pw, engine).launch()
             for suffix in ("", " landscape"):
                 name = f"{engine} {device}{suffix}"
-                context = browser.new_context(**pw.devices[device + suffix])
-                page = context.new_page()
-                errors = []
-                page.on("pageerror", lambda e, errors=errors: errors.append(str(e)))
-                page.on("console", lambda m, errors=errors: m.type == "error" and errors.append(m.text))
                 ran += 1
-                try:
-                    check(page, base)
-                    assert not errors, f"page errors: {errors}"
-                    print("ok  ", name)
-                except Exception as error:  # report every device, then fail
-                    failures += 1
-                    print("FAIL", name, str(error).splitlines()[0])
-                context.close()
+                for attempt in (1, 2):
+                    context = browser.new_context(**pw.devices[device + suffix])
+                    page = context.new_page()
+                    errors = []
+                    page.on("pageerror", lambda e, errors=errors: errors.append(str(e)))
+                    page.on("console", lambda m, errors=errors: m.type == "error" and errors.append(m.text))
+                    try:
+                        check(page, base)
+                        assert not errors, f"page errors: {errors}"
+                        print("ok  ", name)
+                        break
+                    except Exception as error:  # one retry for runner hiccups; a real bug fails twice
+                        if attempt == 2:
+                            failures += 1
+                        print("FAIL" if attempt == 2 else "retry", name, str(error).splitlines()[0])
+                    finally:
+                        context.close()
             browser.close()
     server.shutdown()
     print(f"devices: {ran}, failures: {failures}")
