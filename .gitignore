@@ -1,0 +1,13 @@
+*.db
+*.db-wal
+*.db-shm
+*.db.lock
+*.log
+*.ndjson
+!testdata/sample-log.ndjson
+!site/sample-log.ndjson
+__pycache__/
+/guardd
+/guardctl
+/flaky-bank
+*.exe

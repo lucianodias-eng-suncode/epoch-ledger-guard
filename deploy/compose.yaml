@@ -1,0 +1,17 @@
+# GUARD_API_TOKEN=change-me docker compose -f deploy/compose.yaml up --build
+services:
+  guard:
+    build: { context: .., dockerfile: deploy/Dockerfile }
+    environment:
+      GUARD_API_TOKEN: ${GUARD_API_TOKEN:?set a long random token}
+    ports: ["127.0.0.1:8787:8787"]
+    volumes:
+      - ./guard.container.json:/etc/guard/guard.json:ro
+      - ledger:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  payments:
+    build: { context: .., dockerfile: deploy/Dockerfile.example }
+volumes:
+  ledger:

@@ -1,0 +1,10 @@
+{
+  "name": "epoch-ledger-guard-client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": "./index.ts",
+  "license": "MIT",
+  "engines": { "node": ">=22.18" },
+  "scripts": { "test": "node --test index.test.ts" }
+}

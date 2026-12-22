@@ -1,0 +1,104 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-15-intel, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+      - run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - name: Unit, hostile, concurrency and kill -9 tests
+        run: go test -count=1 -timeout 10m ./...
+        env:
+          CGO_ENABLED: "1"
+      - name: Race detector
+        if: runner.os == 'Linux'
+        run: go test -race -count=1 -timeout 10m ./...
+      - name: Fuzz the JSON parser
+        if: runner.os == 'Linux'
+        run: go test -run=NONE -fuzz=FuzzParse -fuzztime=30s ./internal/canon
+      - name: Five more chaos seeds
+        if: runner.os == 'Linux'
+        run: for s in 2 3 4 5 6; do CHAOS_SEED=$s go test -count=1 -run KillNine ./test/; done
+      - name: End to end
+        run: ./scripts/smoke.sh
+      - name: Python client
+        run: cd sdk/python && python -B -m unittest -v
+      - name: TypeScript client
+        run: cd sdk/typescript && node --test index.test.ts
+      - name: Web verifier agrees with the Go verifier
+        run: node --test site/verify.test.mjs
+      - name: Web verifier on phones (Android and iPhone engines)
+        run: |
+          python -m pip install playwright==1.63.0
+          python -m playwright install --with-deps chromium webkit
+          python site/mobile_check.py
+
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the images and pay once through them
+        run: |
+          export GUARD_API_TOKEN=ci-token-only
+          docker compose -f deploy/compose.yaml up --build -d
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8787/healthz && break; sleep 1; done
+          pay() {
+            curl -sS http://127.0.0.1:8787/v1/ops/pay -H "Authorization: Bearer $GUARD_API_TOKEN" \
+              -H 'X-Tenant-Id: acme' -H 'X-Aggregate-Id: order-1' -H 'Idempotency-Key: pay-1' \
+              -H 'X-Fencing-Epoch: 1' -d '{"cents":1999}'
+          }
+          for i in $(seq 1 30); do out=$(pay); echo "$out"; case "$out" in *COMPLETED*) break ;; esac; sleep 1; done
+          case "$out" in *COMPLETED*) ;; *) docker compose -f deploy/compose.yaml logs; exit 1 ;; esac
+
+  download:
+    needs: [test, container]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NAME: ${{ github.event.repository.name }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Publish a zip named after the repository, with its checksum
+        run: |
+          git archive --format=zip --prefix="$NAME/" -o "$NAME.zip" HEAD
+          sha256sum "$NAME.zip" > SHA256SUMS
+      - name: Attest where and how the zip was built
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: ${{ env.NAME }}.zip
+      - name: Replace the download release
+        run: |
+          gh release delete download --yes --cleanup-tag || true
+          gh release create download "$NAME.zip" SHA256SUMS --target "$GITHUB_SHA" --latest \
+            --title "Download" --notes "Full copy of the main branch, rebuilt after every green CI run."

@@ -1,0 +1,11 @@
+{
+  "listen": "0.0.0.0:8787",
+  "db": "/data/guard.db",
+  "timeout": "5s",
+  "routes": {
+    "pay": {
+      "url": "http://payments:9000/pay",
+      "probe_url": "http://payments:9000/status"
+    }
+  }
+}
