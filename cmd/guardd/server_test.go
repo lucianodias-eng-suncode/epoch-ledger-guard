@@ -156,3 +156,9 @@ func TestSharedSignatureVector(t *testing.T) {
 		t.Fatal("vector rejected")
 	}
 }
+
+func TestOneLine(t *testing.T) {
+	if got := oneLine("a\r\nfake entry"); strings.ContainsAny(got, "\r\n") {
+		t.Fatalf("line breaks kept: %q", got)
+	}
+}
