@@ -1,0 +1,11 @@
+{
+  "secret": "test-secret",
+  "timestamp": 1800000000,
+  "route": "pay",
+  "tenant": "acme",
+  "aggregate": "order-42",
+  "key": "key-42",
+  "epoch": 7,
+  "body": "{\"cents\":1999,\"currency\":\"EUR\"}",
+  "signature": "t=1800000000,v1=b688094674468dc4391876bd23fa0c1e6f64f6e23843dffd6fe9c2e945e85bee"
+}

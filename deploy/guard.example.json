@@ -1,0 +1,12 @@
+{
+  "listen": "127.0.0.1:8787",
+  "db": "guard.db",
+  "timeout": "5s",
+  "backoff": "500ms",
+  "routes": {
+    "pay": {
+      "url": "http://127.0.0.1:9000/pay",
+      "probe_url": "http://127.0.0.1:9000/status"
+    }
+  }
+}

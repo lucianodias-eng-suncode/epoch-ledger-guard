@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Deterministic webhook and saga reconciliation sidecar: fencing tokens, hash-chained SQLite ledger, probe before replay.">
+<title>epoch-ledger-guard: never charge twice because an answer got lost</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main>
+<header>
+  <p class="kicker">Deterministic Webhook &amp; Saga Reconciliation Sidecar</p>
+  <h1>epoch-ledger-guard</h1>
+  <p class="lead">Your service asks a payment provider to charge. The answer never arrives. Charge again, and you may charge twice. Do nothing, and you may not charge at all. This sidecar writes down every attempt before it leaves, then <strong>asks before it repeats</strong>.</p>
+  <p><a class="button" href="https://github.com/lucianodias-eng-suncode/epoch-ledger-guard">Source and tutorials</a>
+     <a class="button secondary" href="https://github.com/lucianodias-eng-suncode/epoch-ledger-guard/releases/latest">Download</a></p>
+</header>
+
+<section>
+  <h2>What it does, in four steps</h2>
+  <ol>
+    <li><strong>Fence.</strong> A request from a worker that lost its lease carries an older epoch and is refused.</li>
+    <li><strong>Record.</strong> The intent is committed to SQLite (WAL, fsync) before any byte leaves.</li>
+    <li><strong>Watch the contract.</strong> A removed field or a changed type is held for a person.</li>
+    <li><strong>Reconcile.</strong> When the outcome is unknown, it probes the downstream and replays only if the change was not applied.</li>
+  </ol>
+</section>
+
+<section>
+  <h2>Verify an audit log</h2>
+  <p>Every event is chained to the one before with SHA-256. Paste the output of <code>guardctl export</code>. It is checked in your browser and is not uploaded anywhere.</p>
+  <label for="file">Log file (NDJSON)</label>
+  <input type="file" id="file" accept=".ndjson,.jsonl,.log,.txt,application/json">
+  <label for="log">or paste it here</label>
+  <textarea id="log" rows="8" spellcheck="false"></textarea>
+  <label for="head">Expected head, optional (from <code>guardctl head</code>)</label>
+  <input type="text" id="head" maxlength="64" autocomplete="off" spellcheck="false">
+  <p><button type="button" id="check">Verify</button> <button type="button" id="sample" class="secondary">Try the sample</button></p>
+  <output id="result" aria-live="polite"></output>
+</section>
+
+<section>
+  <h2>Checksums and provenance</h2>
+  <p>Each release ships a zip, a <code>SHA256SUMS</code> file and a signed build attestation made by GitHub Actions.</p>
+  <pre><code>sha256sum -c SHA256SUMS
+gh attestation verify epoch-ledger-guard.zip --repo lucianodias-eng-suncode/epoch-ledger-guard</code></pre>
+  <p><a href="https://github.com/lucianodias-eng-suncode/epoch-ledger-guard/releases/latest/download/SHA256SUMS">Latest SHA256SUMS</a></p>
+</section>
+
+<section>
+  <h2>What it does not promise</h2>
+  <ul>
+    <li>It is not "exactly once" on its own: the downstream must offer a truthful status probe or be idempotent. Without either, it stops and waits for a person.</li>
+    <li>A hash chain shows edits, not a tail that was cut off. Keep the head somewhere else.</li>
+    <li>One daemon per ledger. It is a sidecar, not a distributed consensus system.</li>
+  </ul>
+</section>
+
+<footer>&copy; <span id="year">2026</span> SUN CODE .dev &middot; MIT license &middot; <a href="mailto:contact@digitalprojects.dev">contact@digitalprojects.dev</a></footer>
+</main>
+<script type="module" src="app.js"></script>
+<script type="module" src="year.js"></script>
+</body>
+</html>
