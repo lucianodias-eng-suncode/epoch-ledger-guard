@@ -1,10 +1,12 @@
 # epoch-ledger-guard
 
+**Documents, English · Português · Français:** [Project brief](epoch-ledger-guard-dec-2026.pdf) · [User manual](docs/epoch-ledger-guard-manual-dec-2026.pdf) · [Quick guide](docs/epoch-ledger-guard-quick-guide-dec-2026.pdf)
+
 **Stop double charges. A sidecar that records every mutation before sending it, and never blindly repeats one whose outcome is unknown.**
 
 [![CI](https://github.com/lucianodias-eng-suncode/epoch-ledger-guard/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lucianodias-eng-suncode/epoch-ledger-guard/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-> **MVP kit:** [download the zip](https://github.com/lucianodias-eng-suncode/epoch-ledger-guard/releases/latest/download/epoch-ledger-guard.zip) · **[Start here](docs/01-tutorial.md)** · [Operations](docs/02-operations.md) · [Design and guarantees](docs/03-design.md) · [API](docs/04-api.md) · [Repository brief (PDF)](epoch-ledger-guard-dec-2026.pdf)
+> **MVP kit:** [download the zip](https://github.com/lucianodias-eng-suncode/epoch-ledger-guard/releases/latest/download/epoch-ledger-guard.zip) · **[Start here](docs/01-tutorial.md)** · [Operations](docs/02-operations.md) · [Design and guarantees](docs/03-design.md) · [API](docs/04-api.md)
 
 ## The problem
 
