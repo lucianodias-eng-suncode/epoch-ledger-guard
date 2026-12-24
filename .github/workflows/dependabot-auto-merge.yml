@@ -1,0 +1,35 @@
+name: Dependabot auto-merge
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  auto-merge:
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.actor == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR_URL: ${{ github.event.pull_request.html_url }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      COMMITS: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/commits?per_page=100
+    steps:
+      # Only patch releases merge on their own, after every required check passes.
+      # Minor and major updates wait for the owner. No third-party action is used:
+      # the update type comes from the metadata in Dependabot's signed commits.
+      - name: Enable auto-merge for patch updates
+        shell: bash
+        run: |
+          foreign=$(gh api "$COMMITS" --jq '[.[] | select(.author.login != "dependabot[bot]" or (.commit.verification.verified | not))] | length')
+          message=$(gh api "$COMMITS" --jq '.[].commit.message')
+          total=$(grep -c '^- dependency-name:' <<<"$message" || true)
+          patch=$(grep -c '^  update-type: version-update:semver-patch$' <<<"$message" || true)
+          if [ "$foreign" -eq 0 ] && [ "$total" -gt 0 ] && [ "$total" -eq "$patch" ]; then
+            gh pr merge --auto --squash --match-head-commit "$HEAD_SHA" "$PR_URL"
+          else
+            echo "Manual review needed: $patch of $total updates are patch releases."
+          fi
